@@ -1,0 +1,57 @@
+
+=============== TC-ARP-04. Кешування: повторний ping НЕ генерує новий ARP-запит ===============
+
+ARP-кеш очищено, запис про 192.168.252.9 видалено
+
+>>> ПЕРШИЙ ping (кеш порожній)
+--- 192.168.252.9 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1060ms
+rtt min/avg/max/mdev = 0.393/0.849/1.306/0.456 ms
+
+>>> ДРУГИЙ ping (запис уже в кеші)
+--- 192.168.252.9 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1083ms
+rtt min/avg/max/mdev = 0.178/0.313/0.449/0.135 ms
+
+--- ARP-пакети за весь час обох ping ---
+    1 0.000000000 52:54:00:f1:ca:dc → Broadcast    ARP 42 Who has 192.168.252.9? Tell 192.168.252.8
+    2 0.000673210 52:54:00:b4:af:6c → 52:54:00:f1:ca:dc ARP 42 192.168.252.9 is at 52:54:00:b4:af:6c
+    3 5.211133785 52:54:00:b4:af:6c → 52:54:00:f1:ca:dc ARP 42 Who has 192.168.252.8? Tell 192.168.252.9
+    4 5.211153368 52:54:00:f1:ca:dc → 52:54:00:b4:af:6c ARP 42 192.168.252.8 is at 52:54:00:f1:ca:dc
+
+ARP-запитів від PC1 до PC2: 1
+PASS: запит був лише один — другий ping використав ARP-кеш
+
+=============== TC-ARP-05. Негативний: ARP до неіснуючого вузла у підмережі ===============
+
+No ARP entry for 192.168.252.200
+ціль: 192.168.252.200 (вузла з такою адресою в мережі немає)
+
+>>> ping -c 3 -W 2 192.168.252.200
+PING 192.168.252.200 (192.168.252.200) 56(84) bytes of data.
+From 192.168.252.8 icmp_seq=1 Destination Host Unreachable
+From 192.168.252.8 icmp_seq=2 Destination Host Unreachable
+From 192.168.252.8 icmp_seq=3 Destination Host Unreachable
+
+--- 192.168.252.200 ping statistics ---
+3 packets transmitted, 0 received, +3 errors, 100% packet loss, time 2121ms
+pipe 3
+код повернення ping: 1
+
+--- ARP-трафік ---
+    1 0.000000000 52:54:00:f1:ca:dc → Broadcast    ARP 42 Who has 192.168.252.200? Tell 192.168.252.8
+    2 1.072594196 52:54:00:f1:ca:dc → Broadcast    ARP 42 Who has 192.168.252.200? Tell 192.168.252.8
+    3 2.119407447 52:54:00:f1:ca:dc → Broadcast    ARP 42 Who has 192.168.252.200? Tell 192.168.252.8
+
+ARP-запитів до 192.168.252.200 : 3
+ARP-відповідей від 192.168.252.200: 0
+
+--- стан кешу для неіснуючої адреси ---
+192.168.252.200 dev enp0s1 FAILED 
+PASS: запити надсилались, відповіді не надійшло, MAC не отримано
+
+=============== TC-ARP-06. Відповідність MAC-адреси реальній адресі PC2 ===============
+
+MAC з ARP-таблиці PC1 : 52:54:00:b4:af:6c
+MAC, оголошена на PC2 : 52:54:00:b4:af:6c
+PASS: адреси збігаються

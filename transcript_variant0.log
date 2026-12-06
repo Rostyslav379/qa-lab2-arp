@@ -1,0 +1,136 @@
+
+=============== КРОК 0. Параметри стенда ===============
+
+PC1 (цей хост):
+  IP : 192.168.252.8/24
+  MAC: 52:54:00:f1:ca:dc
+PC2 (очікувано):
+  IP : 192.168.252.9
+  MAC: 52:54:00:b4:af:6c
+
+=============== КРОК 1. ARP-таблиця ДО очищення ===============
+
+_gateway (192.168.252.1) at 82:a9:97:41:4d:64 [ether] on enp0s1
+? (192.168.252.9) at 52:54:00:b4:af:6c [ether] on enp0s1
+
+=============== КРОК 2. Видалення запису про PC2 з ARP-кешу ===============
+
+виконано: sudo arp -d 192.168.252.9
+
+=============== КРОК 3. ARP-таблиця ПІСЛЯ очищення ===============
+
+_gateway (192.168.252.1) at 82:a9:97:41:4d:64 [ether] on enp0s1
+--- перевірка передумови ---
+PASS: запису про 192.168.252.9 немає, кеш очищено
+
+=============== КРОК 4. Старт захоплення (tshark, фільтр 'arp or icmp', 12 с) ===============
+
+tshark запущено на enp0s1
+
+=============== КРОК 5. ping до PC2 (192.168.252.9) ===============
+
+PING 192.168.252.9 (192.168.252.9) 56(84) bytes of data.
+64 bytes from 192.168.252.9: icmp_seq=1 ttl=64 time=1.25 ms
+64 bytes from 192.168.252.9: icmp_seq=2 ttl=64 time=0.564 ms
+64 bytes from 192.168.252.9: icmp_seq=3 ttl=64 time=0.504 ms
+64 bytes from 192.168.252.9: icmp_seq=4 ttl=64 time=0.447 ms
+
+--- 192.168.252.9 ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3137ms
+rtt min/avg/max/mdev = 0.447/0.691/1.252/0.326 ms
+
+=============== КРОК 6. Очікування завершення захоплення ===============
+
+-rw------- 1 ubuntu ubuntu 1688 Dec  6 14:54 /home/ubuntu/arp_var0.pcap
+12 packets captured
+
+=============== КРОК 7. ARP-таблиця ПІСЛЯ ping ===============
+
+_gateway (192.168.252.1) at 82:a9:97:41:4d:64 [ether] on enp0s1
+? (192.168.252.9) at 52:54:00:b4:af:6c [ether] on enp0s1
+--- цільова перевірка ---
+отримана MAC для 192.168.252.9: 52:54:00:b4:af:6c
+PASS: MAC-адресу отримано по відомій IP і вона збігається з очікуваною
+
+=============== КРОК 8. Повний вміст захоплення ===============
+
+    1 2026-12-06 14:53:53.850504305 52:54:00:f1:ca:dc → Broadcast    ARP 42 Who has 192.168.252.9? Tell 192.168.252.8
+    2 2026-12-06 14:53:53.851148648 52:54:00:b4:af:6c → 52:54:00:f1:ca:dc ARP 42 192.168.252.9 is at 52:54:00:b4:af:6c
+    3 2026-12-06 14:53:53.851157981 192.168.252.8 → 192.168.252.9 ICMP 98 Echo (ping) request  id=0x2cfa, seq=1/256, ttl=64
+    4 2026-12-06 14:53:53.851724906 192.168.252.9 → 192.168.252.8 ICMP 98 Echo (ping) reply    id=0x2cfa, seq=1/256, ttl=64 (request in 3)
+    5 2026-12-06 14:53:54.888640580 192.168.252.8 → 192.168.252.9 ICMP 98 Echo (ping) request  id=0x2cfa, seq=2/512, ttl=64
+    6 2026-12-06 14:53:54.889184795 192.168.252.9 → 192.168.252.8 ICMP 98 Echo (ping) reply    id=0x2cfa, seq=2/512, ttl=64 (request in 5)
+    7 2026-12-06 14:53:55.945778142 192.168.252.8 → 192.168.252.9 ICMP 98 Echo (ping) request  id=0x2cfa, seq=3/768, ttl=64
+    8 2026-12-06 14:53:55.946254231 192.168.252.9 → 192.168.252.8 ICMP 98 Echo (ping) reply    id=0x2cfa, seq=3/768, ttl=64 (request in 7)
+    9 2026-12-06 14:53:56.987775891 192.168.252.8 → 192.168.252.9 ICMP 98 Echo (ping) request  id=0x2cfa, seq=4/1024, ttl=64
+   10 2026-12-06 14:53:56.988204647 192.168.252.9 → 192.168.252.8 ICMP 98 Echo (ping) reply    id=0x2cfa, seq=4/1024, ttl=64 (request in 9)
+   11 2026-12-06 14:53:59.222322609 52:54:00:b4:af:6c → 52:54:00:f1:ca:dc ARP 42 Who has 192.168.252.8? Tell 192.168.252.9
+   12 2026-12-06 14:53:59.222379026 52:54:00:f1:ca:dc → 52:54:00:b4:af:6c ARP 42 192.168.252.8 is at 52:54:00:f1:ca:dc
+
+=============== КРОК 9. Тільки ARP-обмін ===============
+
+    1 0.000000000 52:54:00:f1:ca:dc → Broadcast    ARP 42 Who has 192.168.252.9? Tell 192.168.252.8
+    2 0.000644343 52:54:00:b4:af:6c → 52:54:00:f1:ca:dc ARP 42 192.168.252.9 is at 52:54:00:b4:af:6c
+   11 5.371818304 52:54:00:b4:af:6c → 52:54:00:f1:ca:dc ARP 42 Who has 192.168.252.8? Tell 192.168.252.9
+   12 5.371874721 52:54:00:f1:ca:dc → 52:54:00:b4:af:6c ARP 42 192.168.252.8 is at 52:54:00:f1:ca:dc
+
+=============== КРОК 10. Деталі ARP request (opcode 1) ===============
+
+Address Resolution Protocol (request)
+    Hardware type: Ethernet (1)
+    Protocol type: IPv4 (0x0800)
+    Hardware size: 6
+    Protocol size: 4
+    Opcode: request (1)
+    Sender MAC address: 52:54:00:f1:ca:dc (52:54:00:f1:ca:dc)
+    Sender IP address: 192.168.252.8
+    Target MAC address: 00:00:00_00:00:00 (00:00:00:00:00:00)
+    Target IP address: 192.168.252.9
+
+Address Resolution Protocol (request)
+    Hardware type: Ethernet (1)
+    Protocol type: IPv4 (0x0800)
+    Hardware size: 6
+    Protocol size: 4
+    Opcode: request (1)
+    Sender MAC address: 52:54:00:b4:af:6c (52:54:00:b4:af:6c)
+    Sender IP address: 192.168.252.9
+    Target MAC address: 00:00:00_00:00:00 (00:00:00:00:00:00)
+
+=============== КРОК 11. Деталі ARP reply (opcode 2) ===============
+
+Address Resolution Protocol (reply)
+    Hardware type: Ethernet (1)
+    Protocol type: IPv4 (0x0800)
+    Hardware size: 6
+    Protocol size: 4
+    Opcode: reply (2)
+    Sender MAC address: 52:54:00:b4:af:6c (52:54:00:b4:af:6c)
+    Sender IP address: 192.168.252.9
+    Target MAC address: 52:54:00:f1:ca:dc (52:54:00:f1:ca:dc)
+    Target IP address: 192.168.252.8
+
+Address Resolution Protocol (reply)
+    Hardware type: Ethernet (1)
+    Protocol type: IPv4 (0x0800)
+    Hardware size: 6
+    Protocol size: 4
+    Opcode: reply (2)
+    Sender MAC address: 52:54:00:f1:ca:dc (52:54:00:f1:ca:dc)
+    Sender IP address: 192.168.252.8
+    Target MAC address: 52:54:00:b4:af:6c (52:54:00:b4:af:6c)
+
+=============== КРОК 12. Ethernet-заголовок ARP request (адреси канального рівня) ===============
+
+Ethernet II, Src: 52:54:00:f1:ca:dc (52:54:00:f1:ca:dc), Dst: Broadcast (ff:ff:ff:ff:ff:ff)
+    Destination: Broadcast (ff:ff:ff:ff:ff:ff)
+        Address: Broadcast (ff:ff:ff:ff:ff:ff)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...1 .... .... .... .... = IG bit: Group address (multicast/broadcast)
+    Source: 52:54:00:f1:ca:dc (52:54:00:f1:ca:dc)
+        Address: 52:54:00:f1:ca:dc (52:54:00:f1:ca:dc)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: ARP (0x0806)
+Address Resolution Protocol (request)
+Ethernet II, Src: 52:54:00:b4:af:6c (52:54:00:b4:af:6c), Dst: 52:54:00:f1:ca:dc (52:54:00:f1:ca:dc)
