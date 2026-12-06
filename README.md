@@ -40,6 +40,13 @@ ARP Test Cases.
 | `arp_fail.pcap` | захоплення для негативного тест-кейсу |
 | `transcript_variant0.log` | повний вивід основного прогону |
 | `transcript_extra.log` | повний вивід додаткових тест-кейсів |
+| `screen1_overview.png` … `screen5_fail.png` | скриншоти Wireshark |
+
+Звіт у форматі `.docx` у репозиторії не зберігається — він збирається з `report.md`:
+
+```bash
+pandoc report.md -o "ЛР2_ARP_Карпенко_ІО-36.docx" --resource-path=. -V geometry:margin=2cm
+```
 
 ## Отриманий ARP-обмін
 
